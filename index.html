@@ -131,7 +131,7 @@ footer p { margin: 0; }
   <header class="top">
     <span class="eyebrow">IRPF 2027 · ano calendário 2026 · Lei 15.270/2025</span>
     <h1>Calculadora do IRPF mínimo</h1>
-    <p class="byline">Autor: <strong>Henrique Paslar Godinho da Silveira</strong>, advogado tributarista</p>
+    <p class="byline">Autor: <strong>Henrique Paslar Godinho da Silveira</strong></p>
     <p class="versao" id="versao"></p>
     <p class="lede">Apura a tributação mínima da pessoa física (Lei 9.250/1995, arts. 16-A e 16-B) a partir do IRPF devido no ajuste e dos rendimentos por categoria. Segue a mesma lógica do <code>scripts/irpfm.py</code> da skill IRPF2027. Os valores ficam só neste navegador; nada é enviado.</p>
   </header>
@@ -197,7 +197,11 @@ footer p { margin: 0; }
           <label class="field"><span>Rendimentos de aplicações e controladas</span><input type="text" class="num" inputmode="decimal" id="ext_rend"></label>
           <label class="field"><span>Imposto apurado (15%)</span><input type="text" class="num" inputmode="decimal" id="ext_imposto"></label>
         </div>
-        <span class="cite">art. 16-A, § 3º, III</span>
+        <div class="row">
+          <label class="field"><span>Variação cambial positiva de dividendos de controlada</span><input type="text" class="num" inputmode="decimal" id="var_cambial"></label>
+        </div>
+        <p class="hint">Diferença positiva entre o valor em reais do lucro tributado em 31/12 e o do dividendo recebido depois. Não é tributada no ajuste (Lei 14.754, art. 5º, § 12), mas entra na base do IRPFM, sem imposto a deduzir. A perda não reduz a base.</p>
+        <span class="cite">art. 16-A, § 1º, e § 3º, III; Lei 14.754, art. 5º, § 12</span>
       </fieldset>
 
       <fieldset>
@@ -268,9 +272,9 @@ footer p { margin: 0; }
 
   <footer>
     <p>Cálculo de apoio. Não substitui o programa oficial da Receita nem a análise de advogado tributarista. A IN e o programa do IRPF 2027 ainda não foram publicados; a forma de declarar o IRPFM e o redutor depende deles.</p>
-    <p>Interpretações adotadas, iguais às do script: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido. Ver <code>reference/irpfm.md</code>, Pontos em aberto.</p>
+    <p>Interpretações adotadas, iguais às do script: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido; a variação cambial positiva entre o lucro da controlada tributado em 31/12 e o dividendo entra no REND, porque a lei não a exclui. Ver <code>reference/irpfm.md</code>, Pontos em aberto.</p>
     <p id="legislacao"></p>
-    <p>Autor: Henrique Paslar Godinho da Silveira, advogado tributarista. Casos fictícios com valores inventados.</p>
+    <p>Autor: Henrique Paslar Godinho da Silveira. Casos fictícios com valores inventados.</p>
   </footer>
 </div>
 
@@ -446,6 +450,7 @@ footer p { margin: 0; }
     var ext = e.exterior_lei_14754 || {}, bolsa = e.bolsa || {};
     $("ext_rend").value = numVal(ext.rendimentos);
     $("ext_imposto").value = numVal(ext.imposto_apurado);
+    $("var_cambial").value = numVal(e.variacao_cambial_dividendos_controlada);
     $("bolsa_ganho").value = numVal(bolsa.ganho_liquido);
     $("bolsa_imposto").value = numVal(bolsa.imposto_pago);
     Object.keys(builders).forEach(function (k) {
@@ -472,6 +477,7 @@ footer p { margin: 0; }
     top("resultado_atividade_rural", "resultado_atividade_rural", "Atividade rural");
     var er = ler($("ext_rend"), "Exterior"), ei = ler($("ext_imposto"), "Imposto do exterior");
     if (!er.empty || !ei.empty) e.exterior_lei_14754 = { rendimentos: er.v, imposto_apurado: ei.v };
+    top("var_cambial", "variacao_cambial_dividendos_controlada", "Variação cambial de dividendos");
     var bg = ler($("bolsa_ganho"), "Bolsa"), bi = ler($("bolsa_imposto"), "Imposto da bolsa");
     if (!bg.empty || !bi.empty) e.bolsa = { ganho_liquido: bg.v, imposto_pago: bi.v };
 
@@ -542,7 +548,7 @@ footer p { margin: 0; }
     ]);
     var c = r.comp, l2 = [];
     [["Tributáveis do ajuste", c.trib], ["Atividade rural", c.rural], ["Tributação exclusiva", c.exclusivos], ["Isentos incluídos", c.isentos],
-     ["Ganho líquido em bolsa", c.bolsa], ["Exterior (Lei 14.754)", c.exterior], ["Outros definitivos", c.outros], ["Lucros e dividendos", c.dividendos]]
+     ["Ganho líquido em bolsa", c.bolsa], ["Exterior (Lei 14.754)", c.exterior], ["Variação cambial de dividendos", c.varCambial], ["Outros definitivos", c.outros], ["Lucros e dividendos", c.dividendos]]
       .forEach(function (p) { if (p[1]) l2.push([p[0], brl(p[1])]); });
     l2.push(["REND", brl(r.rend), "total"]);
     r.excluidos.forEach(function (x) { if (x.valor) l2.push(["Excluído, " + (INCISOS[x.inciso] || x.inciso).split(" · ")[0] + (x.descricao ? " (" + x.descricao + ")" : ""), brl(x.valor), "sub"]); });
@@ -704,7 +710,7 @@ footer p { margin: 0; }
     var VINHO = [134, 22, 42], VIOLETA = [99, 95, 133], TINTA = [29, 26, 31], LINHA = [228, 220, 223];
     var nome = $("contrib_nome").value.trim(), cpfD = cpfDigitos(cpfInp.value);
     var rodape = "Calculadora do IRPF mínimo, versão " + V.numero + ". Legislação conferida em " + V.legislacao_conferida_em +
-      ". Autor: Henrique Paslar Godinho da Silveira, advogado tributarista.";
+      ". Autor: Henrique Paslar Godinho da Silveira.";
 
     function cor(c) { doc.setTextColor(c[0], c[1], c[2]); }
     function novaPagina() { doc.addPage(); y = M; }
@@ -773,7 +779,7 @@ footer p { margin: 0; }
     V.fontes.forEach(function (f, i) { paragrafo((i + 1) + ". " + f, 9, TINTA); y += 1; });
     paragrafo("Conferida em " + V.legislacao_conferida_em + ". Pendentes: " + V.pendentes + ". Se a legislação mudar, sai uma nova versão da calculadora e o cálculo deve ser refeito.", 9, VIOLETA);
     y += 3;
-    paragrafo("Cálculo de apoio. Não substitui o programa oficial da Receita Federal nem a análise de advogado tributarista. Interpretações adotadas: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido.", 9, VIOLETA);
+    paragrafo("Cálculo de apoio. Não substitui o programa oficial da Receita Federal nem a análise de advogado tributarista. Interpretações adotadas: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido; a variação cambial positiva entre o lucro da controlada tributado em 31/12 e o dividendo entra no REND, porque a lei não a exclui.", 9, VIOLETA);
 
     var n = doc.getNumberOfPages();
     for (var i = 1; i <= n; i++) {

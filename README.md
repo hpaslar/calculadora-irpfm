@@ -1,6 +1,6 @@
 # Calculadora do IRPF mínimo (IRPFM)
 
-**Autor:** Henrique Paslar Godinho da Silveira, advogado tributarista.
+**Autor:** Henrique Paslar Godinho da Silveira.
 
 Calculadora da tributação mínima da pessoa física (IRPFM), que vale a partir da declaração de 2027 (ano calendário 2026). Base legal: Lei 9.250/1995, arts. 6º-A, 16-A e 16-B, com a redação da Lei 15.270/2025.
 
@@ -8,7 +8,7 @@ Repositório privado. Só casos fictícios; nenhum dado real de cliente entra aq
 
 ## Versão atual
 
-**Versão 1.0, de 28/11/2026. Legislação conferida em 28/11/2026:**
+**Versão 1.1, de 28/11/2026. Legislação conferida em 28/11/2026:**
 
 1. Lei 9.250/1995, arts. 6º-A, 16-A e 16-B, com a redação da Lei 15.270/2025 (texto compilado do Planalto).
 2. Lei 9.249/1995, art. 10, com a redação da Lei 15.270/2025.
@@ -59,6 +59,7 @@ Iguais às do `scripts/irpfm.py` e descritas em `reference/irpfm.md` do IRPF2027
 1. O acréscimo de imposto causado pelos dividendos, usado no redutor, é medido depois das deduções I a IV do art. 16-A, § 3º.
 2. Os rendimentos do exterior da Lei 14.754/2023 entram no REND, e o imposto apurado sobre eles é deduzido (art. 16-A, § 3º, III).
 3. O redutor é aplicado só até o valor devido, por causa do piso zero do art. 16-A, § 4º.
+4. A variação cambial positiva entre o lucro da controlada tributado em 31/12 e o dividendo recebido depois entra no REND, sem imposto a deduzir, porque a base inclui os rendimentos isentos e a lista de exclusões não a menciona (art. 16-A, § 1º). A Lei 14.754/2023, art. 5º, § 12, afasta essa variação do ajuste comum; a perda não reduz o REND.
 
 ## Avisos
 
@@ -82,6 +83,7 @@ O cálculo reproduz o `scripts/irpfm.py`, que é a referência. Se uma regra mud
 | Versão | Data | Legislação conferida em | O que mudou |
 |---|---|---|---|
 | 1.0 | 28/11/2026 | 28/11/2026 | Primeira versão: cálculo do IRPFM e do redutor, IRRF de dividendos, memória de cálculo e PDF |
+| 1.1 | 28/11/2026 | 28/11/2026 | Campo para a variação cambial positiva do dividendo de controlada (Lei 14.754/2023, art. 5º, § 12), incluída no REND |
 
 ## Licença
 
