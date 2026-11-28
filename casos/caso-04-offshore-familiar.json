@@ -1,0 +1,6 @@
+{
+  "_caso": "Caso fictício 4: marido com 60% de offshore patrimonial tributada em 31/12 pela Lei 14.754. Autor: Henrique Paslar Godinho da Silveira. Valores inventados; câmbio fictício; IRPF do ajuste hipotético.",
+  "rendimentos_tributaveis_ajuste": 600000,
+  "irpf_devido_ajuste": 150000,
+  "exterior_lei_14754": {"rendimentos": 1320000, "imposto_apurado": 198000}
+}

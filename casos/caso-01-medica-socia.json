@@ -1,0 +1,22 @@
+{
+  "_caso": "Caso fictício 1: médica sócia de clínica, com aplicações no exterior. Autor: Henrique Paslar Godinho da Silveira. Todos os valores são inventados; o IRPF devido no ajuste é hipotético.",
+  "rendimentos_tributaveis_ajuste": 180000,
+  "irpf_devido_ajuste": 38646.22,
+  "exclusivos": [
+    {"descricao": "13º salário", "valor": 15000, "irrf": 2500},
+    {"descricao": "CDB, resgates de 2026", "valor": 40000, "irrf": 6000}
+  ],
+  "isentos_incluidos": [
+    {"descricao": "Rendimento isento fictício fora das exclusões", "valor": 5000}
+  ],
+  "exterior_lei_14754": {"rendimentos": 60000, "imposto_apurado": 9000},
+  "dividendos": [
+    {"pj": "Clínica Fictícia Ltda", "valores_mensais": [60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000, 60000],
+     "aliquota_efetiva_pj": 0.12, "limite_nominal": 0.34},
+    {"pj": "Clínica Fictícia Ltda (lucros de 2025 aprovados em 2025)", "valor": 300000, "transicao_2025": true}
+  ],
+  "excluidos": [
+    {"inciso": "V", "descricao": "LCI", "valor": 25000},
+    {"inciso": "IV", "descricao": "Poupança", "valor": 1200}
+  ]
+}

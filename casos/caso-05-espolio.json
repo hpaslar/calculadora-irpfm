@@ -1,0 +1,9 @@
+{
+  "_caso": "Caso fictício 5: declaração final do espólio, com dividendos da holding e aluguel. Autor: Henrique Paslar Godinho da Silveira. Valores inventados; IRPF do ajuste do espólio hipotético.",
+  "rendimentos_tributaveis_ajuste": 120000,
+  "irpf_devido_ajuste": 25000,
+  "dividendos": [
+    {"pj": "Holding Fictícia Participações Ltda", "valores_mensais": [100000, 100000, 100000, 100000, 100000, 100000],
+     "aliquota_efetiva_pj": 0.02, "limite_nominal": 0.34}
+  ]
+}

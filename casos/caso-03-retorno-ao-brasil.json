@@ -1,0 +1,6 @@
+{
+  "_caso": "Caso fictício 3: executivo que voltou ao Brasil em 01/07/2026. Só entram rendimentos a partir da residência. Autor: Henrique Paslar Godinho da Silveira. Valores inventados; IRPF do ajuste hipotético.",
+  "rendimentos_tributaveis_ajuste": 300000,
+  "irpf_devido_ajuste": 70000,
+  "exterior_lei_14754": {"rendimentos": 200000, "imposto_apurado": 30000}
+}

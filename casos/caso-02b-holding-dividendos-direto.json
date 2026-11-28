@@ -1,0 +1,9 @@
+{
+  "_caso": "Caso fictício 2, cenário B (comparação): os mesmos dividendos pagos diretamente pela empresa operacional, com carga efetiva de 34%. Autor: Henrique Paslar Godinho da Silveira. Valores inventados.",
+  "rendimentos_tributaveis_ajuste": 240000,
+  "irpf_devido_ajuste": 55000,
+  "dividendos": [
+    {"pj": "Indústria Fictícia S.A.", "valores_mensais": [150000, 150000, 150000, 150000, 150000, 150000, 150000, 150000, 150000, 150000, 150000, 150000],
+     "aliquota_efetiva_pj": 0.34, "limite_nominal": 0.34}
+  ]
+}
