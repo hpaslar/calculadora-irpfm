@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora do IRPFM 2027</title>
+<meta name="author" content="Henrique Paslar Godinho da Silveira">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&display=swap">
+<style>
+/* Layout: formulário em blocos por dispositivo legal à esquerda; resultado fixo à direita, como a folha de apuração ao lado do formulário. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --ink: #18242b;
+  --muted: #5b6a72;
+  --line: #d6dde1;
+  --accent: #0c5e63;
+  --accent-soft: #e1eff0;
+  --pay: #9a4a0c;
+  --pay-soft: #fbeee2;
+  --refund: #1f6b3a;
+  --refund-soft: #e3f2e8;
+  --warn: #7a5a00;
+  --warn-soft: #fbf3d9;
+  --error: #a32a2a;
+  --f-display: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181c; --surface: #182126; --ink: #e4eaed; --muted: #97a6ad; --line: #2c3a41;
+    --accent: #5fc0c4; --accent-soft: #173336; --pay: #f0a868; --pay-soft: #3a2616;
+    --refund: #7fd19c; --refund-soft: #17301f; --warn: #e8c766; --warn-soft: #332a12; --error: #f08a8a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181c; --surface: #182126; --ink: #e4eaed; --muted: #97a6ad; --line: #2c3a41;
+  --accent: #5fc0c4; --accent-soft: #173336; --pay: #f0a868; --pay-soft: #3a2616;
+  --refund: #7fd19c; --refund-soft: #17301f; --warn: #e8c766; --warn-soft: #332a12; --error: #f08a8a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header.top { display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--f-display); font-size: clamp(26px, 4vw, 36px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } .result { order: -1; position: static !important; } }
+.form { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+fieldset { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+legend { font-family: var(--f-display); font-weight: 600; font-size: 16px; padding: 0 6px; }
+.cite { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span { font-size: 13px; color: var(--muted); }
+input, select, textarea, button { font: inherit; color: inherit; }
+input[type=text], select, textarea {
+  width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); padding: 7px 9px; min-width: 0;
+}
+input.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+input.bad { border-color: var(--error); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 500; }
+button.link { border: none; background: none; color: var(--accent); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+button.x { padding: 4px 9px; color: var(--muted); }
+.items { display: flex; flex-direction: column; gap: 10px; }
+.item { border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.item:first-child { border-top: none; padding-top: 0; }
+.item-head { display: flex; gap: 8px; align-items: end; }
+.item-head .field { flex: 1; }
+.months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.months .field > span { font-family: var(--f-mono); font-size: 11px; text-transform: uppercase; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.result { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.verdict { border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.verdict.pay { background: var(--pay-soft); color: var(--pay); }
+.verdict.refund { background: var(--refund-soft); color: var(--refund); }
+.verdict.zero { background: var(--accent-soft); color: var(--accent); }
+.verdict .lbl { font-size: 13px; }
+.verdict .big { font-family: var(--f-mono); font-size: clamp(24px, 3.4vw, 30px); font-weight: 500; font-variant-numeric: tabular-nums; }
+.verdict .chip { font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.meter { display: flex; flex-direction: column; gap: 6px; }
+.meter .track { position: relative; height: 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--accent); }
+.meter .scale { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+h2 { font-family: var(--f-display); font-size: 18px; margin: 0; }
+.memo { display: flex; flex-direction: column; gap: 14px; }
+.step { display: flex; flex-direction: column; gap: 6px; }
+.step h3 { font-size: 14px; font-weight: 600; margin: 0; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.step .kv { font-size: 13px; }
+.step .kv dt.sub, .step .kv dd.sub { padding-left: 12px; color: var(--muted); }
+.step .kv .total { font-weight: 600; color: var(--ink); border-top: 1px solid var(--line); padding-top: 4px; }
+.avisos { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.avisos li { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.errors { color: var(--error); font-size: 13px; margin: 0; }
+details summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+details textarea { margin-top: 8px; font-family: var(--f-mono); font-size: 12px; min-height: 140px; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.5em; }
+footer { color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 4px; max-width: 80ch; }
+footer p { margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .meter .fill { transition: width .25s ease; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">IRPF 2027 · ano calendário 2026 · Lei 15.270/2025</span>
+    <h1>Calculadora do IRPF mínimo</h1>
+    <p class="lede">Apura a tributação mínima da pessoa física (Lei 9.250/1995, arts. 16-A e 16-B) a partir do IRPF devido no ajuste e dos rendimentos por categoria. Segue a mesma lógica do <code>scripts/irpfm.py</code> da skill IRPF2027. Os valores ficam só neste navegador; nada é enviado.</p>
+  </header>
+
+  <div class="toolbar">
+    <label for="exemplo">Carregar caso fictício
+      <select id="exemplo">
+        <option value="c1">Caso 1: médica sócia de clínica</option>
+        <option value="c2a">Caso 2A: dividendos pela holding (carga de 2%)</option>
+        <option value="c2b">Caso 2B: dividendos direto da indústria (carga de 34%)</option>
+        <option value="c3">Caso 3: retorno ao Brasil em julho</option>
+        <option value="c4">Caso 4: offshore familiar</option>
+        <option value="c5">Caso 5: espólio com dividendos</option>
+        <option value="vazio">Em branco</option>
+      </select>
+    </label>
+    <button type="button" id="btn-copiar">Copiar JSON para o irpfm.py</button>
+    <span class="status" id="status" role="status"></span>
+  </div>
+
+  <div class="grid">
+    <form class="form" id="form" autocomplete="off" novalidate>
+      <fieldset>
+        <legend>Ajuste anual</legend>
+        <p class="hint">O IRPF devido vem da declaração (art. 12 da Lei 9.250). A calculadora não refaz o ajuste.</p>
+        <div class="row">
+          <label class="field"><span>IRPF devido no ajuste</span><input type="text" class="num" inputmode="decimal" id="irpf_devido_ajuste"></label>
+          <label class="field"><span>Rendimentos tributáveis do ajuste</span><input type="text" class="num" inputmode="decimal" id="rendimentos_tributaveis_ajuste"></label>
+          <label class="field"><span>Resultado da atividade rural</span><input type="text" class="num" inputmode="decimal" id="resultado_atividade_rural"></label>
+        </div>
+        <span class="cite">art. 16-A, § 1º, caput, e § 3º, I</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lucros e dividendos</legend>
+        <p class="hint">Mês a mês, o IRRF de 10% é calculado em cada mês acima de R$ 50.000,00 pagos pela mesma PJ (art. 6º-A). A alíquota efetiva da PJ vem das demonstrações da empresa; em branco, o redutor não é calculado.</p>
+        <div class="items" id="dividendos"></div>
+        <div><button type="button" class="link" data-add="dividendos">Adicionar fonte pagadora</button></div>
+        <span class="cite">art. 6º-A; art. 16-A, § 1º, XII, e § 5º; art. 16-B</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tributação exclusiva na fonte</legend>
+        <p class="hint">13º salário, aplicações de renda fixa, JCP e outros com imposto retido na fonte.</p>
+        <div class="items" id="exclusivos"></div>
+        <div><button type="button" class="link" data-add="exclusivos">Adicionar rendimento</button></div>
+        <span class="cite">art. 16-A, § 1º, e § 3º, II</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Exterior (Lei 14.754/2023)</legend>
+        <div class="row">
+          <label class="field"><span>Rendimentos de aplicações e controladas</span><input type="text" class="num" inputmode="decimal" id="ext_rend"></label>
+          <label class="field"><span>Imposto apurado (15%)</span><input type="text" class="num" inputmode="decimal" id="ext_imposto"></label>
+        </div>
+        <span class="cite">art. 16-A, § 3º, III</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bolsa e outros de tributação definitiva</legend>
+        <div class="row">
+          <label class="field"><span>Ganho líquido em bolsa</span><input type="text" class="num" inputmode="decimal" id="bolsa_ganho"></label>
+          <label class="field"><span>Imposto pago sobre a bolsa</span><input type="text" class="num" inputmode="decimal" id="bolsa_imposto"></label>
+        </div>
+        <div class="items" id="outros_definitivos"></div>
+        <div><button type="button" class="link" data-add="outros_definitivos">Adicionar outro rendimento definitivo</button></div>
+        <span class="cite">art. 16-A, § 1º, I, e § 3º, IV</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Isentos que entram na base</legend>
+        <p class="hint">Rendimentos isentos ou não tributáveis que não estão na lista de exclusões.</p>
+        <div class="items" id="isentos_incluidos"></div>
+        <div><button type="button" class="link" data-add="isentos_incluidos">Adicionar rendimento isento</button></div>
+        <span class="cite">art. 16-A, § 1º</span>
+      </fieldset>
+
+      <fieldset>
+        <legend>Excluídos da base</legend>
+        <p class="hint">Lista fechada do art. 16-A, § 1º. Contam só para saber se a soma passa de R$ 600.000,00. Dividendos da transição ficam no bloco de dividendos.</p>
+        <div class="items" id="excluidos"></div>
+        <div><button type="button" class="link" data-add="excluidos">Adicionar exclusão</button></div>
+        <span class="cite">art. 16-A, § 1º, I a XI, e § 7º</span>
+      </fieldset>
+
+      <details>
+        <summary>Colar JSON de um caso</summary>
+        <textarea id="json-in" spellcheck="false" placeholder='{"irpf_devido_ajuste": 0, "rendimentos_tributaveis_ajuste": 0}'></textarea>
+        <div class="toolbar"><button type="button" id="btn-importar">Carregar este JSON</button></div>
+      </details>
+    </form>
+
+    <aside class="result" aria-live="polite">
+      <div class="card">
+        <div class="verdict zero" id="verdict">
+          <span class="lbl">Resultado do IRPFM no ajuste</span>
+          <span class="big" id="v-big">R$ 0,00</span>
+          <span class="chip" id="v-chip">sem efeito</span>
+        </div>
+        <dl class="kv">
+          <dt>REND (base de cálculo)</dt><dd id="k-rend"></dd>
+          <dt>Alíquota</dt><dd id="k-aliq"></dd>
+          <dt>IRPFM devido</dt><dd id="k-devido"></dd>
+          <dt>IRRF de dividendos</dt><dd id="k-irrf"></dd>
+        </dl>
+        <div class="meter" aria-hidden="true">
+          <div class="track"><div class="fill" id="m-fill"></div></div>
+          <div class="scale"><span>600 mil · 0%</span><span>900 mil · 5%</span><span>1,2 mi · 10%</span></div>
+        </div>
+        <p class="errors" id="errors" hidden></p>
+      </div>
+
+      <div class="card">
+        <h2>Memória de cálculo</h2>
+        <div class="memo" id="memo"></div>
+      </div>
+
+      <div class="card">
+        <h2>Avisos</h2>
+        <ul class="avisos" id="avisos"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <p>Cálculo de apoio. Não substitui o programa oficial da Receita nem a análise de advogado tributarista. A IN e o programa do IRPF 2027 ainda não foram publicados; a forma de declarar o IRPFM e o redutor depende deles.</p>
+    <p>Interpretações adotadas, iguais às do script: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido. Ver <code>reference/irpfm.md</code>, Pontos em aberto.</p>
+    <p>Autor: Henrique Paslar Godinho da Silveira. Casos fictícios com valores inventados.</p>
+  </footer>
+</div>
+
+<script src="irpfm.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var INCISOS = {
+    I: "I · ganhos de capital (exceto bolsa e balcão)",
+    II: "II · RRA tributados só na fonte",
+    III: "III · doação em adiantamento da legítima e herança",
+    IV: "IV · poupança",
+    V: "V · LH, LCI, CRI, LIG, LCD, infraestrutura, FII e Fiagro",
+    VI: "VI · CDA, WA, CDCA, LCA e CRA",
+    VII: "VII · CPR com liquidação financeira",
+    VIII: "VIII · parcela isenta da atividade rural",
+    IX: "IX · indenizações (exceto lucros cessantes)",
+    X: "X · isentos do art. 6º, XIV e XXI, da Lei 7.713",
+    XI: "XI · títulos isentos ou com alíquota zero",
+    CARTORIO: "§ 7º · repasses obrigatórios de cartório"
+  };
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+  function mensal(v, n) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; }
+  var EXEMPLOS = {
+    c1: {
+      rendimentos_tributaveis_ajuste: 180000, irpf_devido_ajuste: 38646.22,
+      exclusivos: [{ descricao: "13º salário", valor: 15000, irrf: 2500 }, { descricao: "CDB, resgates de 2026", valor: 40000, irrf: 6000 }],
+      isentos_incluidos: [{ descricao: "Rendimento isento fictício fora das exclusões", valor: 5000 }],
+      exterior_lei_14754: { rendimentos: 60000, imposto_apurado: 9000 },
+      dividendos: [
+        { pj: "Clínica Fictícia Ltda", valores_mensais: mensal(60000, 12), aliquota_efetiva_pj: 0.12, limite_nominal: 0.34 },
+        { pj: "Clínica Fictícia Ltda (lucros de 2025 aprovados em 2025)", valor: 300000, transicao_2025: true }
+      ],
+      excluidos: [{ inciso: "V", descricao: "LCI", valor: 25000 }, { inciso: "IV", descricao: "Poupança", valor: 1200 }]
+    },
+    c2a: { rendimentos_tributaveis_ajuste: 240000, irpf_devido_ajuste: 55000,
+      dividendos: [{ pj: "Holding Fictícia Participações Ltda", valores_mensais: mensal(150000, 12), aliquota_efetiva_pj: 0.02, limite_nominal: 0.34 }] },
+    c2b: { rendimentos_tributaveis_ajuste: 240000, irpf_devido_ajuste: 55000,
+      dividendos: [{ pj: "Indústria Fictícia S.A.", valores_mensais: mensal(150000, 12), aliquota_efetiva_pj: 0.34, limite_nominal: 0.34 }] },
+    c3: { rendimentos_tributaveis_ajuste: 300000, irpf_devido_ajuste: 70000, exterior_lei_14754: { rendimentos: 200000, imposto_apurado: 30000 } },
+    c4: { rendimentos_tributaveis_ajuste: 600000, irpf_devido_ajuste: 150000, exterior_lei_14754: { rendimentos: 1320000, imposto_apurado: 198000 } },
+    c5: { rendimentos_tributaveis_ajuste: 120000, irpf_devido_ajuste: 25000,
+      dividendos: [{ pj: "Holding Fictícia Participações Ltda", valores_mensais: mensal(100000, 6), aliquota_efetiva_pj: 0.02, limite_nominal: 0.34 }] },
+    vazio: {}
+  };
+
+  /* ---------- números ---------- */
+  function parseBR(s) {
+    s = String(s == null ? "" : s).trim();
+    if (s === "") return { v: 0, empty: true };
+    var neg = /^-/.test(s);
+    s = s.replace(/[^\d.,]/g, "");
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1 || /^\d{1,3}\.\d{3}$/.test(s)) s = s.replace(/\./g, "");
+    var v = parseFloat(s);
+    if (!isFinite(v)) return { v: 0, bad: true };
+    if (neg) return { v: 0, bad: true };
+    return { v: v };
+  }
+  var fmtNum = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function brl(x) { var c = cents(x); return (c < 0 ? "−R$ " : "R$ ") + fmtNum.format(Math.abs(c)); }
+  function pct(x, casas) { return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }).format(x * 100) + "%"; }
+  
+  var calcular = IRPFM.calcular, cents = IRPFM.cents;
+  var LIM_ENTRADA = IRPFM.LIMITE_ENTRADA, LIM_CHEIA = IRPFM.LIMITE_ALIQUOTA_CHEIA;
+
+  /* ---------- formulário ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var uid = 0;
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "class") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function campo(label, cls, value, extra) {
+    var id = "f" + (++uid);
+    var inp = el("input", Object.assign({ type: "text", id: id, class: cls || "" }, extra || {}));
+    if (cls && cls.indexOf("num") >= 0) { inp.setAttribute("inputmode", "decimal"); }
+    inp.value = value == null ? "" : value;
+    return el("label", { class: "field", for: id }, [el("span", { text: label }), inp]);
+  }
+  function numVal(v) { return v == null || v === "" ? "" : fmtNum.format(Number(v)); }
+  function removeBtn(label) { return el("button", { type: "button", class: "x", "data-remove": "1", "aria-label": label, text: "Remover" }); }
+
+  var builders = {
+    exclusivos: function (x) {
+      x = x || {};
+      return el("div", { class: "item", "data-kind": "exclusivos" }, [
+        el("div", { class: "item-head" }, [campo("Descrição", "k-desc", x.descricao || ""), removeBtn("Remover rendimento")]),
+        el("div", { class: "row" }, [campo("Valor", "num k-valor", numVal(x.valor)), campo("IRRF", "num k-irrf", numVal(x.irrf))])
+      ]);
+    },
+    isentos_incluidos: function (x) {
+      x = x || {};
+      return el("div", { class: "item", "data-kind": "isentos_incluidos" }, [
+        el("div", { class: "item-head" }, [campo("Descrição", "k-desc", x.descricao || ""), removeBtn("Remover rendimento")]),
+        el("div", { class: "row" }, [campo("Valor", "num k-valor", numVal(x.valor))])
+      ]);
+    },
+    outros_definitivos: function (x) {
+      x = x || {};
+      return el("div", { class: "item", "data-kind": "outros_definitivos" }, [
+        el("div", { class: "item-head" }, [campo("Descrição", "k-desc", x.descricao || ""), removeBtn("Remover rendimento")]),
+        el("div", { class: "row" }, [campo("Valor", "num k-valor", numVal(x.valor)), campo("Imposto pago", "num k-imposto", numVal(x.imposto_pago))])
+      ]);
+    },
+    excluidos: function (x) {
+      x = x || {};
+      var id = "f" + (++uid);
+      var sel = el("select", { id: id, class: "k-inciso" });
+      Object.keys(INCISOS).forEach(function (k) { sel.appendChild(el("option", { value: k, text: INCISOS[k] })); });
+      sel.value = x.inciso && INCISOS[String(x.inciso).toUpperCase()] ? String(x.inciso).toUpperCase() : "IV";
+      return el("div", { class: "item", "data-kind": "excluidos" }, [
+        el("div", { class: "item-head" }, [el("label", { class: "field", for: id }, [el("span", { text: "Inciso" }), sel]), removeBtn("Remover exclusão")]),
+        el("div", { class: "row" }, [campo("Descrição", "k-desc", x.descricao || ""), campo("Valor", "num k-valor", numVal(x.valor))])
+      ]);
+    },
+    dividendos: function (x) {
+      x = x || {};
+      var mensalMode = Array.isArray(x.valores_mensais);
+      var idModo = "f" + (++uid), idLim = "f" + (++uid), idTr = "f" + (++uid);
+      var modo = el("select", { id: idModo, class: "k-modo" }, [
+        el("option", { value: "mes", text: "Mês a mês" }), el("option", { value: "ano", text: "Total do ano" })
+      ]);
+      modo.value = mensalMode || x.valor == null ? "mes" : "ano";
+      var lim = el("select", { id: idLim, class: "k-limite" }, [
+        el("option", { value: "0.34", text: "34% (regra geral)" }),
+        el("option", { value: "0.40", text: "40% (seguradoras, capitalização e financeiras)" }),
+        el("option", { value: "0.45", text: "45% (bancos)" })
+      ]);
+      lim.value = x.limite_nominal == null ? "0.34" : String(Number(x.limite_nominal).toFixed(2));
+      var tr = el("input", { type: "checkbox", id: idTr, class: "k-trans" });
+      tr.checked = !!x.transicao_2025;
+      var meses = el("div", { class: "months k-meses" }, MESES.map(function (m, i) {
+        var v = mensalMode ? x.valores_mensais[i] : null;
+        return campo(m, "num k-mes", v == null ? "" : numVal(v));
+      }));
+      var total = el("div", { class: "row k-total" }, [campo("Valor no ano", "num k-valor", numVal(x.valor))]);
+      var item = el("div", { class: "item", "data-kind": "dividendos" }, [
+        el("div", { class: "item-head" }, [campo("Fonte pagadora", "k-desc", x.pj || ""), removeBtn("Remover fonte pagadora")]),
+        el("div", { class: "row" }, [
+          el("label", { class: "field", for: idModo }, [el("span", { text: "Informar" }), modo]),
+          campo("IRRF retido (em branco: calcular)", "num k-irrf", numVal(x.irrf_retido)),
+          campo("Alíquota efetiva da PJ (%)", "num k-aliq", x.aliquota_efetiva_pj == null ? "" : fmtNum.format(Number(x.aliquota_efetiva_pj) * 100)),
+          el("label", { class: "field", for: idLim }, [el("span", { text: "Limite do redutor" }), lim])
+        ]),
+        meses, total,
+        el("label", { class: "check", for: idTr }, [tr, el("span", { text: "Lucros de 2025 aprovados até 31/12/2025 (transição, inciso XII)" })])
+      ]);
+      syncModo(item);
+      return item;
+    }
+  };
+  function syncModo(item) {
+    var mes = item.querySelector(".k-modo").value === "mes";
+    item.querySelector(".k-meses").hidden = !mes;
+    item.querySelector(".k-total").hidden = mes;
+  }
+
+  function preencher(e) {
+    e = e || {};
+    $("irpf_devido_ajuste").value = numVal(e.irpf_devido_ajuste);
+    $("rendimentos_tributaveis_ajuste").value = numVal(e.rendimentos_tributaveis_ajuste);
+    $("resultado_atividade_rural").value = numVal(e.resultado_atividade_rural);
+    var ext = e.exterior_lei_14754 || {}, bolsa = e.bolsa || {};
+    $("ext_rend").value = numVal(ext.rendimentos);
+    $("ext_imposto").value = numVal(ext.imposto_apurado);
+    $("bolsa_ganho").value = numVal(bolsa.ganho_liquido);
+    $("bolsa_imposto").value = numVal(bolsa.imposto_pago);
+    Object.keys(builders).forEach(function (k) {
+      var box = $(k);
+      box.textContent = "";
+      (e[k] || []).forEach(function (x) { box.appendChild(builders[k](x)); });
+    });
+    atualizar();
+  }
+
+  var erros = [];
+  function ler(input, rotulo) {
+    var r = parseBR(input.value);
+    input.classList.toggle("bad", !!r.bad);
+    if (r.bad) erros.push(rotulo + ": valor inválido ou negativo.");
+    return r;
+  }
+  function coletar() {
+    erros = [];
+    var e = {};
+    function top(id, chave, rot) { var r = ler($(id), rot); if (!r.empty) e[chave] = r.v; }
+    top("irpf_devido_ajuste", "irpf_devido_ajuste", "IRPF devido no ajuste");
+    top("rendimentos_tributaveis_ajuste", "rendimentos_tributaveis_ajuste", "Rendimentos tributáveis");
+    top("resultado_atividade_rural", "resultado_atividade_rural", "Atividade rural");
+    var er = ler($("ext_rend"), "Exterior"), ei = ler($("ext_imposto"), "Imposto do exterior");
+    if (!er.empty || !ei.empty) e.exterior_lei_14754 = { rendimentos: er.v, imposto_apurado: ei.v };
+    var bg = ler($("bolsa_ganho"), "Bolsa"), bi = ler($("bolsa_imposto"), "Imposto da bolsa");
+    if (!bg.empty || !bi.empty) e.bolsa = { ganho_liquido: bg.v, imposto_pago: bi.v };
+
+    function itens(k, fn) {
+      var arr = [];
+      $(k).querySelectorAll(".item").forEach(function (it, i) { arr.push(fn(it, i)); });
+      if (arr.length) e[k] = arr;
+    }
+    function q(it, sel) { return it.querySelector(sel); }
+    itens("exclusivos", function (it) { return { descricao: q(it, ".k-desc").value, valor: ler(q(it, ".k-valor"), "Exclusivo").v, irrf: ler(q(it, ".k-irrf"), "IRRF exclusivo").v }; });
+    itens("isentos_incluidos", function (it) { return { descricao: q(it, ".k-desc").value, valor: ler(q(it, ".k-valor"), "Isento").v }; });
+    itens("outros_definitivos", function (it) { return { descricao: q(it, ".k-desc").value, valor: ler(q(it, ".k-valor"), "Definitivo").v, imposto_pago: ler(q(it, ".k-imposto"), "Imposto definitivo").v }; });
+    itens("excluidos", function (it) { return { inciso: q(it, ".k-inciso").value, descricao: q(it, ".k-desc").value, valor: ler(q(it, ".k-valor"), "Exclusão").v }; });
+    itens("dividendos", function (it, i) {
+      var nome = q(it, ".k-desc").value || ("PJ " + (i + 1));
+      var d = { pj: nome };
+      if (q(it, ".k-modo").value === "mes") {
+        var ms = [];
+        it.querySelectorAll(".k-mes").forEach(function (m) { ms.push(ler(m, nome + ", mês").v); });
+        while (ms.length && ms[ms.length - 1] === 0) ms.pop();
+        d.valores_mensais = ms;
+      } else {
+        d.valor = ler(q(it, ".k-valor"), nome + ", valor").v;
+      }
+      var irrf = ler(q(it, ".k-irrf"), nome + ", IRRF");
+      if (!irrf.empty) d.irrf_retido = irrf.v;
+      if (q(it, ".k-trans").checked) d.transicao_2025 = true;
+      var aInp = q(it, ".k-aliq"), a = ler(aInp, nome + ", alíquota da PJ");
+      if (!a.empty) {
+        if (a.v > 100) { aInp.classList.add("bad"); erros.push(nome + ": a alíquota efetiva da PJ deve ficar entre 0% e 100%."); }
+        else d.aliquota_efetiva_pj = Math.round(a.v * 1e6) / 1e8;
+      }
+      d.limite_nominal = Number(q(it, ".k-limite").value);
+      return d;
+    });
+    return e;
+  }
+
+  /* ---------- saída ---------- */
+  function kv(dl, rotulo, valor, cls) {
+    dl.appendChild(el("dt", { class: cls || "", text: rotulo }));
+    dl.appendChild(el("dd", { class: cls || "", text: valor }));
+  }
+  function passo(titulo, cite, linhas) {
+    var dl = el("dl", { class: "kv" });
+    linhas.forEach(function (l) { kv(dl, l[0], l[1], l[2]); });
+    return el("div", { class: "step" }, [el("h3", {}, [el("span", { text: titulo }), el("span", { class: "cite", text: cite })]), dl]);
+  }
+
+  function render(r) {
+    var res = cents(r.resultado);
+    var v = $("verdict");
+    v.className = "verdict " + (res > 0 ? "pay" : res < 0 ? "refund" : "zero");
+    $("v-big").textContent = brl(Math.abs(res));
+    $("v-chip").textContent = res > 0 ? "a pagar" : res < 0 ? "a restituir" : (r.rend <= LIM_ENTRADA ? "REND até R$ 600 mil: alíquota zero" : "sem efeito");
+    $("k-rend").textContent = brl(r.rend);
+    $("k-aliq").textContent = pct(r.aliq, r.aliq > 0 && r.aliq < 0.10 ? 4 : 0);
+    $("k-devido").textContent = brl(r.devido);
+    $("k-irrf").textContent = brl(r.irrf6a);
+    var pos = Math.max(0, Math.min(1, (r.rend - LIM_ENTRADA) / (LIM_CHEIA - LIM_ENTRADA)));
+    $("m-fill").style.width = (pos * 100) + "%";
+
+    var memo = $("memo");
+    memo.textContent = "";
+    memo.appendChild(passo("1. Entrada", "art. 16-A, caput", [
+      ["Soma de todos os rendimentos", brl(r.somaBruta)],
+      [r.sujeito ? "Passa de R$ 600.000,00" : "Não passa de R$ 600.000,00", ""]
+    ]));
+    var c = r.comp, l2 = [];
+    [["Tributáveis do ajuste", c.trib], ["Atividade rural", c.rural], ["Tributação exclusiva", c.exclusivos], ["Isentos incluídos", c.isentos],
+     ["Ganho líquido em bolsa", c.bolsa], ["Exterior (Lei 14.754)", c.exterior], ["Outros definitivos", c.outros], ["Lucros e dividendos", c.dividendos]]
+      .forEach(function (p) { if (p[1]) l2.push([p[0], brl(p[1])]); });
+    l2.push(["REND", brl(r.rend), "total"]);
+    r.excluidos.forEach(function (x) { if (x.valor) l2.push(["Excluído, " + (INCISOS[x.inciso] || x.inciso).split(" · ")[0] + (x.descricao ? " (" + x.descricao + ")" : ""), brl(x.valor), "sub"]); });
+    if (r.totDivTrans) l2.push(["Excluído, XII (dividendos da transição)", brl(r.totDivTrans), "sub"]);
+    memo.appendChild(passo("2. Base de cálculo", "art. 16-A, § 1º", l2));
+    memo.appendChild(passo("3. Alíquota e imposto bruto", "art. 16-A, § 2º", [
+      ["Alíquota" + (r.aliq > 0 && r.aliq < 0.10 ? " (REND / 60.000 menos 10)" : ""), pct(r.aliq, 4)],
+      ["Imposto mínimo bruto", brl(r.bruto), "total"]
+    ]));
+    var l4 = [["I · IRPF devido no ajuste", brl(r.ded.I)], ["II · IRRF exclusivo", brl(r.ded.II)],
+      ["III · imposto da Lei 14.754", brl(r.ded.III)], ["IV · pago definitivamente", brl(r.ded.IV)],
+      ["Devido antes do redutor", brl(r.devidoPre), "total"]];
+    memo.appendChild(passo("4. Deduções", "art. 16-A, § 3º, I a IV", l4));
+    if (r.redutores.length) {
+      var l5 = [["Devido sem os dividendos", brl(r.preSemDiv), "sub"], ["Acréscimo causado pelos dividendos", brl(r.acresc), "sub"],
+        ["Alíquota efetiva do IRPFM", pct(r.aliqEf, 4), "sub"]];
+      r.redutores.forEach(function (x) {
+        if (x.calculado) l5.push([x.pj + ": " + pct(x.aliqPj, 2) + " + " + pct(r.aliqEf, 2) + " contra " + pct(x.limite, 0), brl(x.valor)]);
+        else l5.push([x.pj + ": alíquota da PJ não informada", "não calculado"]);
+      });
+      l5.push(["Redutor aplicado" + (r.totRed > r.redAplic + 0.005 ? " (limitado ao devido)" : ""), brl(r.redAplic), "total"]);
+      memo.appendChild(passo("5. Redutor", "art. 16-A, § 3º, V; art. 16-B", l5));
+    }
+    var l6 = [["IRPFM devido (piso zero)", brl(r.devido)]];
+    r.divBase.forEach(function (d) { l6.push([d.pj + " (" + d.origem + ")", "−" + brl(d.irrf), "sub"]); });
+    l6.push(["Resultado no ajuste", brl(r.resultado) + (res > 0 ? " a pagar" : res < 0 ? " a restituir" : ""), "total"]);
+    memo.appendChild(passo((r.redutores.length ? "6" : "5") + ". IRRF de dividendos e resultado", "art. 16-A, §§ 4º a 6º", l6));
+
+    var av = $("avisos");
+    av.textContent = "";
+    r.avisos.forEach(function (a) { av.appendChild(el("li", { text: a })); });
+  }
+
+  var ultimo = {};
+  function atualizar() {
+    ultimo = coletar();
+    var errBox = $("errors");
+    errBox.hidden = !erros.length;
+    errBox.textContent = erros.join(" ");
+    render(calcular(ultimo));
+  }
+
+  /* ---------- eventos ---------- */
+  var form = $("form");
+  form.addEventListener("input", function (ev) {
+    if (ev.target.classList.contains("k-modo")) syncModo(ev.target.closest(".item"));
+    atualizar();
+  });
+  form.addEventListener("change", function (ev) {
+    if (ev.target.classList.contains("k-modo")) syncModo(ev.target.closest(".item"));
+    atualizar();
+  });
+  form.addEventListener("focusout", function (ev) {
+    var t = ev.target;
+    if (t.classList && t.classList.contains("num") && t.value.trim() !== "") {
+      var r = parseBR(t.value);
+      if (!r.bad) t.value = fmtNum.format(r.v);
+    }
+  });
+  form.addEventListener("submit", function (ev) { ev.preventDefault(); });
+  form.addEventListener("click", function (ev) {
+    var add = ev.target.closest("[data-add]");
+    if (add) {
+      var k = add.getAttribute("data-add");
+      var novo = builders[k]();
+      $(k).appendChild(novo);
+      var f = novo.querySelector("input, select");
+      if (f) f.focus();
+      atualizar();
+      return;
+    }
+    var rm = ev.target.closest("[data-remove]");
+    if (rm) { rm.closest(".item").remove(); atualizar(); }
+  });
+
+  $("exemplo").addEventListener("change", function () { preencher(EXEMPLOS[this.value]); status("Caso carregado."); });
+
+  var stTimer;
+  function status(msg) { $("status").textContent = msg; clearTimeout(stTimer); stTimer = setTimeout(function () { $("status").textContent = ""; }, 3500); }
+
+  $("btn-copiar").addEventListener("click", function () {
+    var txt = JSON.stringify(ultimo, null, 2);
+    function fallback() {
+      var ta = $("json-in");
+      ta.closest("details").open = true;
+      ta.value = txt; ta.focus(); ta.select();
+      status("Não deu para copiar direto. O JSON está selecionado no campo abaixo.");
+    }
+    try {
+      navigator.clipboard.writeText(txt).then(function () { status("JSON copiado. Salve como caso.json e rode python scripts/irpfm.py caso.json."); }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  $("btn-importar").addEventListener("click", function () {
+    try {
+      var obj = JSON.parse($("json-in").value);
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("not object");
+      preencher(obj);
+      $("exemplo").value = "vazio";
+      status("JSON carregado.");
+    } catch (e) {
+      status("O texto não é um JSON válido no formato do irpfm.py.");
+    }
+  });
+
+  preencher(EXEMPLOS.c1);
+})();
+</script>
+
+</body>
+</html>
