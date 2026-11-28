@@ -107,7 +107,23 @@
   }
 
 
+  // Controle de versão. Quando a legislação mudar, publicar nova versão
+  // e registrar no README (Histórico de versões).
+  var VERSAO = {
+    numero: "1.0",
+    data: "28/11/2026",
+    legislacao_conferida_em: "28/11/2026",
+    fontes: [
+      "Lei 9.250/1995, arts. 6º-A, 16-A e 16-B, com a redação da Lei 15.270/2025 (texto compilado do Planalto)",
+      "Lei 9.249/1995, art. 10, com a redação da Lei 15.270/2025",
+      "Lei 14.754/2023",
+      "Perguntas e Respostas da Receita Federal sobre tributação de altas rendas, versão de 19/12/2025"
+    ],
+    pendentes: "IN, Perguntas e Respostas e programa do IRPF 2027, ainda não publicados"
+  };
+
   return {
+    VERSAO: VERSAO,
     LIMITE_ENTRADA: LIM_ENTRADA,
     LIMITE_ALIQUOTA_CHEIA: LIM_CHEIA,
     aliquota: aliquota,
