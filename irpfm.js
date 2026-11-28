@@ -33,6 +33,10 @@
     var bolsa = e.bolsa || {}, ext = e.exterior_lei_14754 || {};
     var bolsaG = Number(bolsa.ganho_liquido) || 0, bolsaI = Number(bolsa.imposto_pago) || 0;
     var extR = Number(ext.rendimentos) || 0, extI = Number(ext.imposto_apurado) || 0;
+    // Variação cambial positiva entre o lucro da controlada tributado em 31/12 e o
+    // dividendo recebido depois (Lei 14.754, art. 5º, § 12). Entendimento adotado:
+    // entra no REND, sem imposto a deduzir; a perda não reduz o REND.
+    var varCambial = Number(e.variacao_cambial_dividendos_controlada) || 0;
     var excluidos = e.excluidos || [];
 
     var divs = (e.dividendos || []).map(function (d, i) {
@@ -56,9 +60,9 @@
 
     var comp = {
       trib: trib, rural: rural, exclusivos: soma(exclusivos, "valor"), isentos: soma(isentos, "valor"),
-      bolsa: bolsaG, exterior: extR, outros: soma(outros, "valor"), dividendos: totDivBase
+      bolsa: bolsaG, exterior: extR, varCambial: varCambial, outros: soma(outros, "valor"), dividendos: totDivBase
     };
-    var rendSemDiv = trib + rural + comp.exclusivos + comp.isentos + bolsaG + extR + comp.outros;
+    var rendSemDiv = trib + rural + comp.exclusivos + comp.isentos + bolsaG + extR + varCambial + comp.outros;
     var rend = rendSemDiv + totDivBase;
     var somaBruta = rend + totExcl + totDivTrans;
 
@@ -91,6 +95,8 @@
       avisos.push("A soma de todos os rendimentos passa de R$ 600.000,00, mas o REND (com as exclusões do § 1º) não passa. A alíquota é zero; a forma de declarar depende da IN do IRPF 2027.");
     if (extR > 0)
       avisos.push("Rendimentos do exterior tratados como incluídos no REND, com o imposto da Lei 14.754 deduzido (inciso III). Ver Pontos em aberto 2, 3 e 5 de reference/irpfm.md.");
+    if (varCambial > 0)
+      avisos.push("Variação cambial positiva de dividendos de controlada incluída no REND, sem imposto a deduzir. É entendimento adotado: a base inclui os rendimentos isentos e a lista de exclusões não a menciona (art. 16-A, § 1º). A leitura contrária usa o art. 5º, § 12, da Lei 14.754.");
     if (bolsaG > 0)
       avisos.push("Ganhos em bolsa incluídos (exceção do inciso I). Se houver ganhos isentos de vendas até R$ 20 mil no mês, a inclusão é ponto em aberto (reference/irpfm.md).");
     if (divTrans.length)
@@ -110,7 +116,7 @@
   // Controle de versão. Quando a legislação mudar, publicar nova versão
   // e registrar no README (Histórico de versões).
   var VERSAO = {
-    numero: "1.0",
+    numero: "1.1",
     data: "28/11/2026",
     legislacao_conferida_em: "28/11/2026",
     fontes: [

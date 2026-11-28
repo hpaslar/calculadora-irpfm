@@ -59,6 +59,17 @@ test("dividendos da transição ficam fora do REND", () => {
   assert.equal(r.aliq, 0);
 });
 
+test("variação cambial positiva do dividendo de controlada entra no REND sem dedução", () => {
+  const base = { dividendos: [{ pj: "Indústria Fictícia", valor: 1200000, irrf_retido: 120000, aliquota_efetiva_pj: 0.20 }] };
+  assert.equal(c(IRPFM.calcular(base).resultado), 0);
+  const r = IRPFM.calcular({ ...base, variacao_cambial_dividendos_controlada: 200000 });
+  assert.equal(c(r.rend), 1400000);
+  assert.equal(c(r.ded.III), 0);
+  assert.equal(c(r.bruto), 140000);
+  assert.equal(c(r.resultado), 20000);
+  assert.ok(r.avisos.some((a) => a.includes("art. 5º, § 12")));
+});
+
 // Resultados conferidos com scripts/irpfm.py (repositório IRPF2027-PRIV).
 const ESPERADO = {
   "caso-01-medica-socia.json": { rend: 1020000, devido: 15253.78, redutor: 0, resultado: -56746.22 },
