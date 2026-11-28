@@ -6,18 +6,32 @@ Calculadora da tributação mínima da pessoa física (IRPFM), que vale a partir
 
 Repositório privado. Só casos fictícios; nenhum dado real de cliente entra aqui.
 
+## Versão atual
+
+**Versão 1.0, de 28/11/2026. Legislação conferida em 28/11/2026:**
+
+1. Lei 9.250/1995, arts. 6º-A, 16-A e 16-B, com a redação da Lei 15.270/2025 (texto compilado do Planalto).
+2. Lei 9.249/1995, art. 10, com a redação da Lei 15.270/2025.
+3. Lei 14.754/2023.
+4. Perguntas e Respostas da Receita Federal sobre tributação de altas rendas, versão de 19/12/2025.
+
+Ainda não publicados nessa data: a IN, o Perguntas e Respostas e o programa do IRPF 2027.
+
+Se a legislação mudar, sai uma nova versão. A versão e a data da conferência aparecem na página e em todo PDF gerado, para se saber com que regras cada cálculo foi feito.
+
 ## O que ela faz
 
 1. Recebe o IRPF devido no ajuste e os rendimentos por categoria: tributáveis, atividade rural, tributação exclusiva, exterior (Lei 14.754/2023), bolsa, outros definitivos, isentos que entram na base e exclusões do art. 16-A, § 1º.
 2. Para cada fonte pagadora de dividendos, aceita valor mês a mês ou total do ano, calcula o IRRF de 10% nos meses acima de R$ 50.000,00 (art. 6º-A), separa os lucros da transição (inciso XII) e calcula o redutor do art. 16-B com a alíquota efetiva da PJ e o limite de 34%, 40% ou 45%.
 3. Mostra o resultado a pagar ou a restituir, a memória de cálculo com o artigo de cada etapa e os avisos.
-4. Exporta e importa a entrada em JSON no mesmo formato do `scripts/irpfm.py` do repositório IRPF2027-PRIV.
+4. Gera a memória de cálculo em PDF, com nome e CPF do contribuinte (o CPF tem os dígitos conferidos), data de emissão, versão da calculadora e data da legislação.
+5. Exporta e importa a entrada em JSON no mesmo formato do `scripts/irpfm.py` do repositório IRPF2027-PRIV.
 
-As contas rodam no navegador. Nada é enviado para fora.
+As contas rodam no navegador. Nada é enviado para fora. Nome e CPF vão só para o PDF: não entram no JSON exportado nem ficam salvos.
 
 ## Como usar
 
-Abra o `index.html` no navegador. Ele carrega o `irpfm.js`, que precisa estar na mesma pasta.
+Abra o `index.html` no navegador. Ele carrega o `irpfm.js`, que precisa estar na mesma pasta. O botão "Gerar PDF" usa a biblioteca jsPDF, carregada da internet (cdnjs), então precisa de conexão.
 
 ## Testes
 
@@ -55,6 +69,19 @@ Iguais às do `scripts/irpfm.py` e descritas em `reference/irpfm.md` do IRPF2027
 ## Relação com o IRPF2027-PRIV
 
 O cálculo reproduz o `scripts/irpfm.py`, que é a referência. Se uma regra mudar lá, mude aqui também e rode os testes dos dois repositórios.
+
+## Como publicar uma nova versão
+
+1. Confira a legislação nova e ajuste o cálculo no `irpfm.js` e no `scripts/irpfm.py` do IRPF2027-PRIV.
+2. Atualize `VERSAO` no `irpfm.js`: número, data, data da conferência, fontes e pendências.
+3. Rode `node --test` e acrescente testes para a regra nova.
+4. Registre a versão no histórico abaixo e crie a tag no git (por exemplo, `v1.1`).
+
+## Histórico de versões
+
+| Versão | Data | Legislação conferida em | O que mudou |
+|---|---|---|---|
+| 1.0 | 28/11/2026 | 28/11/2026 | Primeira versão: cálculo do IRPFM e do redutor, IRRF de dividendos, memória de cálculo e PDF |
 
 ## Licença
 
