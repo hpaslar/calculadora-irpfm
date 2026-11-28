@@ -6,7 +6,7 @@
 <title>Calculadora do IRPFM 2027</title>
 <meta name="author" content="Henrique Paslar Godinho da Silveira">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&display=swap">
 <style>
 /* Paleta: vinho #86162A, violeta acinzentado #635F85, rosa #E5BDC1. Layout: formulário em blocos por dispositivo legal à esquerda; resultado fixo à direita, como a folha de apuração ao lado do formulário. */
 :root {
@@ -24,8 +24,8 @@
   --warn: #6e5410;
   --warn-soft: #f8f1dc;
   --error: #b3261e;
-  --f-display: "Montserrat", "Segoe UI", system-ui, sans-serif;
-  --f-body: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --f-display: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -119,6 +119,10 @@ details textarea { margin-top: 8px; font-family: var(--f-mono); font-size: 12px;
 .status { font-size: 13px; color: var(--muted); min-height: 1.5em; }
 footer { color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 4px; max-width: 80ch; }
 footer p { margin: 0; }
+.byline { font-size: 14px; color: var(--muted); margin: 0; }
+.byline strong { color: var(--ink); font-weight: 600; }
+.versao { font-family: var(--f-mono); font-size: 12px; color: var(--muted); margin: 0; }
+.field small { font-size: 12px; color: var(--error); min-height: 1em; }
 @media (prefers-reduced-motion: no-preference) { .meter .fill { transition: width .25s ease; } }
 </style>
 </head>
@@ -127,6 +131,8 @@ footer p { margin: 0; }
   <header class="top">
     <span class="eyebrow">IRPF 2027 · ano calendário 2026 · Lei 15.270/2025</span>
     <h1>Calculadora do IRPF mínimo</h1>
+    <p class="byline">Autor: <strong>Henrique Paslar Godinho da Silveira</strong>, advogado tributarista</p>
+    <p class="versao" id="versao"></p>
     <p class="lede">Apura a tributação mínima da pessoa física (Lei 9.250/1995, arts. 16-A e 16-B) a partir do IRPF devido no ajuste e dos rendimentos por categoria. Segue a mesma lógica do <code>scripts/irpfm.py</code> da skill IRPF2027. Os valores ficam só neste navegador; nada é enviado.</p>
   </header>
 
@@ -142,12 +148,22 @@ footer p { margin: 0; }
         <option value="vazio">Em branco</option>
       </select>
     </label>
+    <button type="button" class="primary" id="btn-pdf">Gerar PDF</button>
     <button type="button" id="btn-copiar">Copiar JSON para o irpfm.py</button>
     <span class="status" id="status" role="status"></span>
   </div>
 
   <div class="grid">
     <form class="form" id="form" autocomplete="off" novalidate>
+      <fieldset id="identificacao">
+        <legend>Contribuinte</legend>
+        <p class="hint">Aparece só no PDF. Nome e CPF não entram no JSON exportado e não ficam salvos em lugar nenhum.</p>
+        <div class="row">
+          <label class="field"><span>Nome</span><input type="text" id="contrib_nome" autocomplete="off"></label>
+          <label class="field"><span>CPF</span><input type="text" id="contrib_cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00"><small id="cpf_msg" aria-live="polite"></small></label>
+        </div>
+      </fieldset>
+
       <fieldset>
         <legend>Ajuste anual</legend>
         <p class="hint">O IRPF devido vem da declaração (art. 12 da Lei 9.250). A calculadora não refaz o ajuste.</p>
@@ -253,10 +269,12 @@ footer p { margin: 0; }
   <footer>
     <p>Cálculo de apoio. Não substitui o programa oficial da Receita nem a análise de advogado tributarista. A IN e o programa do IRPF 2027 ainda não foram publicados; a forma de declarar o IRPFM e o redutor depende deles.</p>
     <p>Interpretações adotadas, iguais às do script: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido. Ver <code>reference/irpfm.md</code>, Pontos em aberto.</p>
-    <p>Autor: Henrique Paslar Godinho da Silveira. Casos fictícios com valores inventados.</p>
+    <p id="legislacao"></p>
+    <p>Autor: Henrique Paslar Godinho da Silveira, advogado tributarista. Casos fictícios com valores inventados.</p>
   </footer>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="irpfm.js"></script>
 <script>
 (function () {
@@ -516,12 +534,12 @@ footer p { margin: 0; }
     var pos = Math.max(0, Math.min(1, (r.rend - LIM_ENTRADA) / (LIM_CHEIA - LIM_ENTRADA)));
     $("m-fill").style.width = (pos * 100) + "%";
 
-    var memo = $("memo");
-    memo.textContent = "";
-    memo.appendChild(passo("1. Entrada", "art. 16-A, caput", [
+    var passos = [];
+    function add(t, c, l) { passos.push({ titulo: t, cite: c, linhas: l }); }
+    add("1. Entrada", "art. 16-A, caput", [
       ["Soma de todos os rendimentos", brl(r.somaBruta)],
       [r.sujeito ? "Passa de R$ 600.000,00" : "Não passa de R$ 600.000,00", ""]
-    ]));
+    ]);
     var c = r.comp, l2 = [];
     [["Tributáveis do ajuste", c.trib], ["Atividade rural", c.rural], ["Tributação exclusiva", c.exclusivos], ["Isentos incluídos", c.isentos],
      ["Ganho líquido em bolsa", c.bolsa], ["Exterior (Lei 14.754)", c.exterior], ["Outros definitivos", c.outros], ["Lucros e dividendos", c.dividendos]]
@@ -529,15 +547,15 @@ footer p { margin: 0; }
     l2.push(["REND", brl(r.rend), "total"]);
     r.excluidos.forEach(function (x) { if (x.valor) l2.push(["Excluído, " + (INCISOS[x.inciso] || x.inciso).split(" · ")[0] + (x.descricao ? " (" + x.descricao + ")" : ""), brl(x.valor), "sub"]); });
     if (r.totDivTrans) l2.push(["Excluído, XII (dividendos da transição)", brl(r.totDivTrans), "sub"]);
-    memo.appendChild(passo("2. Base de cálculo", "art. 16-A, § 1º", l2));
-    memo.appendChild(passo("3. Alíquota e imposto bruto", "art. 16-A, § 2º", [
+    add("2. Base de cálculo", "art. 16-A, § 1º", l2);
+    add("3. Alíquota e imposto bruto", "art. 16-A, § 2º", [
       ["Alíquota" + (r.aliq > 0 && r.aliq < 0.10 ? " (REND / 60.000 menos 10)" : ""), pct(r.aliq, 4)],
       ["Imposto mínimo bruto", brl(r.bruto), "total"]
-    ]));
+    ]);
     var l4 = [["I · IRPF devido no ajuste", brl(r.ded.I)], ["II · IRRF exclusivo", brl(r.ded.II)],
       ["III · imposto da Lei 14.754", brl(r.ded.III)], ["IV · pago definitivamente", brl(r.ded.IV)],
       ["Devido antes do redutor", brl(r.devidoPre), "total"]];
-    memo.appendChild(passo("4. Deduções", "art. 16-A, § 3º, I a IV", l4));
+    add("4. Deduções", "art. 16-A, § 3º, I a IV", l4);
     if (r.redutores.length) {
       var l5 = [["Devido sem os dividendos", brl(r.preSemDiv), "sub"], ["Acréscimo causado pelos dividendos", brl(r.acresc), "sub"],
         ["Alíquota efetiva do IRPFM", pct(r.aliqEf, 4), "sub"]];
@@ -546,19 +564,25 @@ footer p { margin: 0; }
         else l5.push([x.pj + ": alíquota da PJ não informada", "não calculado"]);
       });
       l5.push(["Redutor aplicado" + (r.totRed > r.redAplic + 0.005 ? " (limitado ao devido)" : ""), brl(r.redAplic), "total"]);
-      memo.appendChild(passo("5. Redutor", "art. 16-A, § 3º, V; art. 16-B", l5));
+      add("5. Redutor", "art. 16-A, § 3º, V; art. 16-B", l5);
     }
     var l6 = [["IRPFM devido (piso zero)", brl(r.devido)]];
     r.divBase.forEach(function (d) { l6.push([d.pj + " (" + d.origem + ")", "−" + brl(d.irrf), "sub"]); });
-    l6.push(["Resultado no ajuste", brl(r.resultado) + (res > 0 ? " a pagar" : res < 0 ? " a restituir" : ""), "total"]);
-    memo.appendChild(passo((r.redutores.length ? "6" : "5") + ". IRRF de dividendos e resultado", "art. 16-A, §§ 4º a 6º", l6));
+    l6.push(["Resultado no ajuste", brl(Math.abs(res)) + (res > 0 ? " a pagar" : res < 0 ? " a restituir" : ""), "total"]);
+    add((r.redutores.length ? "6" : "5") + ". IRRF de dividendos e resultado", "art. 16-A, §§ 4º a 6º", l6);
+
+    var memo = $("memo");
+    memo.textContent = "";
+    passos.forEach(function (p) { memo.appendChild(passo(p.titulo, p.cite, p.linhas)); });
+    ultimoPassos = passos;
+    ultimoR = r;
 
     var av = $("avisos");
     av.textContent = "";
     r.avisos.forEach(function (a) { av.appendChild(el("li", { text: a })); });
   }
 
-  var ultimo = {};
+  var ultimo = {}, ultimoPassos = [], ultimoR = null;
   function atualizar() {
     ultimo = coletar();
     var errBox = $("errors");
@@ -628,6 +652,150 @@ footer p { margin: 0; }
     } catch (e) {
       status("O texto não é um JSON válido no formato do irpfm.py.");
     }
+  });
+
+
+  /* ---------- versão e legislação ---------- */
+  var V = IRPFM.VERSAO;
+  $("versao").textContent = "Versão " + V.numero + ", de " + V.data + " · legislação conferida em " + V.legislacao_conferida_em;
+  $("legislacao").textContent = "Versão " + V.numero + ", de " + V.data + ". Legislação conferida em " + V.legislacao_conferida_em + ": " +
+    V.fontes.join("; ") + ". Pendentes: " + V.pendentes + ". Se a legislação mudar, sai uma nova versão da calculadora.";
+
+  /* ---------- contribuinte ---------- */
+  function cpfDigitos(s) { return String(s || "").replace(/\D/g, "").slice(0, 11); }
+  function cpfFormatar(d) {
+    var out = d.slice(0, 3);
+    if (d.length > 3) out += "." + d.slice(3, 6);
+    if (d.length > 6) out += "." + d.slice(6, 9);
+    if (d.length > 9) out += "-" + d.slice(9, 11);
+    return out;
+  }
+  function cpfValido(d) {
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (var t = 9; t < 11; t++) {
+      var soma = 0;
+      for (var i = 0; i < t; i++) soma += Number(d[i]) * (t + 1 - i);
+      if (((soma * 10) % 11) % 10 !== Number(d[t])) return false;
+    }
+    return true;
+  }
+  var cpfInp = $("contrib_cpf");
+  cpfInp.addEventListener("input", function (ev) {
+    ev.stopPropagation();
+    var d = cpfDigitos(cpfInp.value);
+    cpfInp.value = cpfFormatar(d);
+    var ok = d.length === 0 || (d.length === 11 && cpfValido(d));
+    cpfInp.classList.toggle("bad", d.length === 11 && !ok);
+    $("cpf_msg").textContent = d.length === 11 && !ok ? "CPF inválido: confira os dígitos." : "";
+  });
+  $("contrib_nome").addEventListener("input", function (ev) { ev.stopPropagation(); });
+
+  /* ---------- PDF ---------- */
+
+  function pdfTexto(t) { return String(t).replace(/−/g, "-").replace(/ /g, " "); }
+  function hoje() { var d = new Date(); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); }
+
+  function montarPDF() {
+    var jsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!jsPDF) throw new Error("sem_jspdf");
+    var r = ultimoR, res = cents(r.resultado);
+    var doc = new jsPDF({ unit: "mm", format: "a4" });
+    var W = 210, M = 18, X2 = W - M, y = 0;
+    var VINHO = [134, 22, 42], VIOLETA = [99, 95, 133], TINTA = [29, 26, 31], LINHA = [228, 220, 223];
+    var nome = $("contrib_nome").value.trim(), cpfD = cpfDigitos(cpfInp.value);
+    var rodape = "Calculadora do IRPF mínimo, versão " + V.numero + ". Legislação conferida em " + V.legislacao_conferida_em +
+      ". Autor: Henrique Paslar Godinho da Silveira, advogado tributarista.";
+
+    function cor(c) { doc.setTextColor(c[0], c[1], c[2]); }
+    function novaPagina() { doc.addPage(); y = M; }
+    function espaco(h) { if (y + h > 297 - 22) novaPagina(); }
+    function texto(t, x, opts) { doc.text(pdfTexto(t), x, y, opts || {}); }
+    function paragrafo(t, tam, c, larg) {
+      doc.setFontSize(tam); cor(c);
+      var ls = doc.splitTextToSize(pdfTexto(t), larg || (X2 - M));
+      ls.forEach(function (l) { espaco(tam * 0.45); doc.text(l, M, y); y += tam * 0.42; });
+    }
+
+    y = M;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); cor(VINHO);
+    texto("IRPF 2027 · ANO CALENDÁRIO 2026 · LEI 15.270/2025", M); y += 8;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(17); cor(TINTA);
+    texto("Memória de cálculo do IRPF mínimo (IRPFM)", M); y += 6;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); cor(VIOLETA);
+    texto("Lei 9.250/1995, arts. 6º-A, 16-A e 16-B", M); y += 8;
+
+    doc.setDrawColor(LINHA[0], LINHA[1], LINHA[2]); doc.setLineWidth(0.3);
+    doc.line(M, y, X2, y); y += 6;
+    doc.setFontSize(10);
+    [["Contribuinte", nome || "não informado"], ["CPF", cpfD ? cpfFormatar(cpfD) : "não informado"],
+     ["Emitido em", hoje()], ["Versão da calculadora", V.numero + ", de " + V.data],
+     ["Legislação conferida em", V.legislacao_conferida_em]].forEach(function (p) {
+      cor(VIOLETA); doc.setFont("helvetica", "normal"); texto(p[0], M);
+      cor(TINTA); doc.setFont("helvetica", "bold"); texto(p[1], M + 48); y += 5.5;
+    });
+    y += 2; doc.line(M, y, X2, y); y += 8;
+
+    doc.setFillColor(246, 231, 233); doc.rect(M, y - 5, X2 - M, 17, "F");
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); cor(VINHO);
+    texto("Resultado do IRPFM no ajuste", M + 4); y += 7;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(15);
+    texto(brl(Math.abs(res)) + (res > 0 ? " a pagar" : res < 0 ? " a restituir" : (r.rend <= LIM_ENTRADA ? " (REND até R$ 600 mil)" : " sem efeito")), M + 4);
+    y += 14;
+
+    ultimoPassos.forEach(function (p) {
+      espaco(16);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); cor(VINHO); texto(p.titulo, M);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); cor(VIOLETA); texto(p.cite, X2, { align: "right" });
+      y += 6;
+      p.linhas.forEach(function (l) {
+        var total = l[2] === "total", sub = l[2] === "sub";
+        doc.setFontSize(9.5);
+        var rot = doc.splitTextToSize(pdfTexto(l[0]), 120);
+        espaco(rot.length * 4.6 + 1);
+        if (total) { doc.line(M, y - 3.6, X2, y - 3.6); }
+        doc.setFont("helvetica", total ? "bold" : "normal");
+        cor(sub ? VIOLETA : TINTA);
+        rot.forEach(function (ln, i) { doc.text(ln, M + (sub ? 4 : 0), y + i * 4.4); });
+        var val = pdfTexto(l[1]).replace(/^-R\$ /, "(R$ ").replace(/^\(R\$ ([\d.,]+)$/, "(R$ $1)");
+        if (val) doc.text(val, X2, y, { align: "right" });
+        y += rot.length * 4.4 + 1.4;
+      });
+      y += 4;
+    });
+
+    espaco(14);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); cor(VINHO); texto("Avisos", M); y += 6;
+    doc.setFont("helvetica", "normal");
+    r.avisos.forEach(function (a, i) { paragrafo((i + 1) + ". " + a, 9, TINTA); y += 1.2; });
+    y += 3;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); cor(VINHO); espaco(14); texto("Legislação usada", M); y += 6;
+    doc.setFont("helvetica", "normal");
+    V.fontes.forEach(function (f, i) { paragrafo((i + 1) + ". " + f, 9, TINTA); y += 1; });
+    paragrafo("Conferida em " + V.legislacao_conferida_em + ". Pendentes: " + V.pendentes + ". Se a legislação mudar, sai uma nova versão da calculadora e o cálculo deve ser refeito.", 9, VIOLETA);
+    y += 3;
+    paragrafo("Cálculo de apoio. Não substitui o programa oficial da Receita Federal nem a análise de advogado tributarista. Interpretações adotadas: o acréscimo usado no redutor é medido depois das deduções I a IV; rendimentos do exterior entram no REND com o imposto da Lei 14.754 deduzido.", 9, VIOLETA);
+
+    var n = doc.getNumberOfPages();
+    for (var i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); cor(VIOLETA);
+      doc.line(M, 297 - 14, X2, 297 - 14);
+      var rl = doc.splitTextToSize(pdfTexto(rodape), X2 - M - 20);
+      rl.forEach(function (ln, k) { doc.text(ln, M, 297 - 10 + k * 3.2); });
+      doc.text("Página " + i + " de " + n, X2, 297 - 10, { align: "right" });
+    }
+    var arq = "IRPFM 2027" + (nome ? " " + nome.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() : "") + ".pdf";
+    return { doc: doc, arquivo: arq };
+  }
+
+  $("btn-pdf").addEventListener("click", function () {
+    var d = cpfDigitos(cpfInp.value);
+    if (d.length && !(d.length === 11 && cpfValido(d))) { status("Confira o CPF antes de gerar o PDF."); cpfInp.focus(); return; }
+    if (erros.length) { status("Corrija os valores marcados em vermelho antes de gerar o PDF."); return; }
+    var pdf;
+    try { pdf = montarPDF(); } catch (e) { status("Não foi possível montar o PDF. Verifique a conexão e recarregue a página."); return; }
+    pdf.doc.save(pdf.arquivo);
+    status("PDF gerado.");
   });
 
   preencher(EXEMPLOS.c1);
